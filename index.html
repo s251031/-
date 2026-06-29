@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>問題解決アラーム</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Urbanist:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* DESIGN SYSTEM: MODERN BUSINESS CONTRAST */
+        :root {
+            --bg-dark: #0f172a;
+            --accent: #deff9a; /* Neon Lime */
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --surface: #1e293b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--surface);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        /* CLOCK STYLE */
+        .clock-section {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        #clock {
+            font-family: 'Urbanist', sans-serif;
+            font-size: 4rem;
+            margin: 0;
+            color: var(--accent);
+            letter-spacing: -2px;
+        }
+
+        /* FORM CONTROLS */
+        .section-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-sub);
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .input-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        input[type="time"], input[type="text"] {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            outline: none;
+            padding: 5px 0;
+        }
+
+        /* QUESTION LIST */
+        .q-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+
+        .btn-add {
+            background: var(--accent);
+            color: black;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-add:hover { opacity: 0.8; }
+
+        .btn-set {
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .btn-set.active {
+            background: var(--accent);
+            color: black;
+        }
+
+        /* ALARM MODAL */
+        #alarm-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+        }
+
+        #alarm-modal.ringing { display: flex; animation: pulse-bg 1s infinite; }
+
+        @keyframes pulse-bg {
+            0% { background: var(--bg-dark); }
+            50% { background: #1e1b4b; }
+            100% { background: var(--bg-dark); }
+        }
+
+        .ringing-title { font-size: 1.2rem; color: var(--accent); margin-bottom: 20px; }
+        .ringing-question { font-size: 2.2rem; font-weight: bold; margin-bottom: 30px; }
+        
+        .answer-input {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        /* MP3 UPLOAD UI */
+        .audio-upload {
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* スマホブラウザ対策：display:none を使わず、画面外に見えなくする */
+        input[type="file"] { 
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+        
+        .file-label {
+            cursor: pointer;
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+        /* RESPONSIVE FOR SMARTPHONE */
+        @media (max-width: 480px) {
+            #clock { font-size: 3.2rem; }
+            .app-container { padding: 20px; border-radius: 0; height: 100vh; max-width: 100%; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="clock-section">
+            <span class="section-title">Current Time</span>
+            <h1 id="clock">00:00:00</h1>
+        </div>
+
+        <div class="input-card">
+            <span class="section-title">Alarm Time</span>
+            <input type="time" id="alarm-time">
+        </div>
+
+        <div class="input-card">
+            <span class="section-title">Alarm Sound</span>
+            <div class="audio-upload">
+                <label for="audio-file" class="file-label"><i class="fa-solid fa-upload"></i> Upload Custom Sound</label>
+                <input type="file" id="audio-file" accept="audio/*">
+                <span id="file-name" style="color:var(--text-sub)">Default Sound</span>
+            </div>
+        </div>
+
+        <div class="input-card">
+            <span class="section-title">Question Pool (Random Selection)</span>
+            <div id="q-list"></div>
+            <div style="margin-top:15px; display: flex; gap: 10px;">
+                <input type="text" id="new-q" placeholder="Question" style="font-size: 0.9rem;">
+                <input type="text" id="new-a" placeholder="Answer" style="font-size: 0.9rem; width: 30%;">
+            </div>
+            <button class="btn-add" id="btn-add-q">Add to Pool</button>
+        </div>
+
+        <button class="btn-set" id="btn-toggle-alarm">SET ALARM</button>
+    </div>
+
+    <div id="alarm-modal">
+        <div class="ringing-title">UNLOCK REQUIRED</div>
+        <div class="ringing-question" id="target-q">Question?</div>
+        <input type="text" id="user-answer" class="answer-input" placeholder="Your Answer">
+        <button class="btn-add" style="width:200px; padding:20px;" id="btn-unlock">UNLOCK ALARM</button>
+        <p id="error-hint" style="color:var(--danger); margin-top:20px;"></p>
+    </div>
+
+    <audio id="alarm-audio" loop></audio>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let questions = JSON.parse(localStorage.getItem('q_pool')) || [
+            {q: "12 * 8 = ?", a: "96"},
+            {q: "日本の首都は？", a: "東京"}
+        ];
+        let customAudio = localStorage.getItem('custom_audio') || null;
+        let isAlarmActive = false;
+        let ringing = false;
+        let currentTarget = null;
+
+        // --- ELEMENTS ---
+        const clockEl = document.getElementById('clock');
+        const alarmTimeIn = document.getElementById('alarm-time');
+        const qListEl = document.getElementById('q-list');
+        const audioFileIn = document.getElementById('audio-file');
+        const alarmAudio = document.getElementById('alarm-audio');
+        const toggleBtn = document.getElementById('btn-toggle-alarm');
+        const alarmModal = document.getElementById('alarm-modal');
+        const userAnswerIn = document.getElementById('user-answer');
+
+        // --- INITIALIZE ---
+        function renderQuestions() {
+            qListEl.innerHTML = questions.map((item, index) => `
+                <div class="q-list-item">
+                    <span>${item.q} (Ans: ${item.a})</span>
+                    <i class="fa-solid fa-trash" style="color:var(--danger); cursor:pointer" onclick="deleteQ(${index})"></i>
+                </div>
+            `).join('');
+            localStorage.setItem('q_pool', JSON.stringify(questions));
+        }
+        renderQuestions();
+
+        if (customAudio) {
+            document.getElementById('file-name').textContent = "Saved Custom Sound";
+        }
+
+        // --- CLOCK & ALARM LOGIC ---
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            clockEl.textContent = timeStr;
+
+            if (isAlarmActive && !ringing) {
+                const currentHM = timeStr.substring(0, 5);
+                if (currentHM === alarmTimeIn.value && now.getSeconds() === 0) {
+                    startAlarm();
+                }
+            }
+        }
+        setInterval(updateClock, 1000);
+
+        // --- AUDIO HANDLING ---
+        audioFileIn.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    customAudio = event.target.result;
+                    localStorage.setItem('custom_audio', customAudio);
+                    document.getElementById('file-name').textContent = file.name;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // --- ACTION HANDLERS ---
+        document.getElementById('btn-add-q').onclick = () => {
+            const q = document.getElementById('new-q').value;
+            const a = document.getElementById('new-a').value;
+            if (q && a) {
+                questions.push({q, a});
+                renderQuestions();
+                document.getElementById('new-q').value = '';
+                document.getElementById('new-a').value = '';
+            }
+        };
+
+        window.deleteQ = (idx) => {
+            questions.splice(idx, 1);
+            renderQuestions();
+        };
+
+        toggleBtn.onclick = () => {
+            if (!alarmTimeIn.value) return alert("アラーム時間を設定してください。");
+            if (questions.length === 0) return alert("解除用の問題を最低1つ追加してください。");
+
+            isAlarmActive = !isAlarmActive;
+            toggleBtn.classList.toggle('active');
+            toggleBtn.textContent = isAlarmActive ? "ALARM STANDBY..." : "SET ALARM";
+            
+            // ブラウザの自動再生制限回避
+            if (isAlarmActive) {
+                alarmAudio.play().then(() => alarmAudio.pause()).catch(e => console.log("Audio unlock failed", e));
+            }
+        };
+
+        function startAlarm() {
+            ringing = true;
+            
+            currentTarget = questions[Math.floor(Math.random() * questions.length)];
+            document.getElementById('target-q').textContent = currentTarget.q;
+            userAnswerIn.value = '';
+            
+            if (customAudio) {
+                alarmAudio.src = customAudio;
+            } else {
+                alarmAudio.src = 'https://actions.google.com/sounds/v1/alarms/alarm_clock_p_t.ogg';
+            }
+            
+            alarmAudio.play();
+            alarmModal.classList.add('ringing');
+            
+            if (navigator.vibrate) {
+                navigator.vibrate([500, 500, 500, 500, 500]);
+            }
+            
+            setTimeout(() => userAnswerIn.focus(), 100);
+        }
+
+        function unlockAlarm() {
+            const userAns = userAnswerIn.value.trim();
+            if (userAns.toLowerCase() === currentTarget.a.toLowerCase()) {
+                ringing = false;
+                isAlarmActive = false;
+                alarmAudio.pause();
+                alarmAudio.currentTime = 0; 
+                alarmModal.classList.remove('ringing');
+                toggleBtn.classList.remove('active');
+                toggleBtn.textContent = "SET ALARM";
+                document.getElementById('error-hint').textContent = "";
+                
+                if (navigator.vibrate) navigator.vibrate(0); 
+            } else {
+                document.getElementById('error-hint').textContent = "Incorrect. Try again.";
+                userAnswerIn.value = '';
+                userAnswerIn.focus();
+            }
+        }
+
+        document.getElementById('btn-unlock').onclick = unlockAlarm;
+        userAnswerIn.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockAlarm();
+        });
+    </script>
+</body>
+</html>
